@@ -1,7 +1,9 @@
-streamlit>=1.8.1
-boto3>=1.20.26
-plotly>=5.5.0
-openpyxl>=3.0.9
+streamlit>=1.50.0
+plotly>=5.18.0
+openpyxl>=3.1.2
+pandas>=2.2.0
+numpy>=1.26.0
+Pillow>=10.0.0
 
 # old requirements file
 #lotly==5.4.0
