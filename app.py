@@ -8,6 +8,7 @@ import warnings
 from PIL import Image
 import time
 import base64
+import word_export
 
 ######################
 # Page Config
@@ -372,3 +373,68 @@ if uploaded_file is not None and uploaded_file_valid is True and len(vCluster_se
             custom_functions.calculate_sizing_result_vStorage(vmList_df)
             st.metric(label="vStorage Ausgangswert", value=st.session_state['vStorage_basis']+" TiB", label_visibility="collapsed")
             st.metric(label="vStorage Endwert", value=st.session_state['vStorage_final']+" TiB", delta=st.session_state['vStorage_growth']+" TiB", label_visibility="collapsed")
+
+        st.markdown("---")
+    st.markdown("### Export")
+
+    sizing_export_state = {
+        "vCPU_selectbox": st.session_state["vCPU_selectbox"],
+        "vCPU_slider": st.session_state["vCPU_slider"],
+        "vCPU_basis": st.session_state["vCPU_basis"],
+        "vCPU_growth": st.session_state["vCPU_growth"],
+        "vCPU_final": st.session_state["vCPU_final"],
+        "vRAM_selectbox": st.session_state["vRAM_selectbox"],
+        "vRAM_slider": st.session_state["vRAM_slider"],
+        "vRAM_basis": st.session_state["vRAM_basis"],
+        "vRAM_growth": st.session_state["vRAM_growth"],
+        "vRAM_final": st.session_state["vRAM_final"],
+        "vStorage_selectbox": st.session_state["vStorage_selectbox"],
+        "vStorage_slider": st.session_state["vStorage_slider"],
+        "vStorage_basis": st.session_state["vStorage_basis"],
+        "vStorage_growth": st.session_state["vStorage_growth"],
+        "vStorage_final": st.session_state["vStorage_final"],
+    }
+
+    docx_bytes = word_export.generate_word_report(
+        source_filename=uploaded_file.name,
+        selected_clusters=vCluster_selected,
+        has_cvms=not check_for_cvms.empty,
+        datacenter_count=df_vCluster_filtered["Datacenter"].nunique(),
+        cluster_count=df_vCluster_filtered["Cluster Name"].nunique(),
+        host_count=df_vHosts_filtered["Cluster Name"].shape[0],
+        vm_count=df_vInfo_filtered.shape[0],
+        cpu_infos=(total_ghz, consumed_ghz, cpu_percentage),
+        memory_infos=(total_memory, consumed_memory, memory_percentage),
+        storage_infos=(storage_provisioned, storage_consumed, storage_percentage),
+        iops_95th=round(df_vCluster_filtered["95th Percentile IOPS"].sum(), 2),
+        rw_ratio=(read_ratio, write_ratio),
+        pCPU_df=pCPU_df,
+        memory_df=memory_df,
+        hardware_df=hardware_df,
+        vm_counts=(
+            df_vInfo_filtered_vm_on["MOID"].shape[0],
+            df_vInfo_filtered_vm_off["MOID"].shape[0],
+            df_vInfo_filtered["MOID"].shape[0],
+        ),
+        top_vms_vCPU=top_vms_vCPU,
+        top_vms_vMemory=top_vms_vMemory,
+        top_vms_vStorage_consumed=top_vms_vStorage_consumed,
+        guest_os_df=guest_os_df,
+        vCPU_provisioned_df=vCPU_provisioned_df,
+        vCPU_overview_df=vCPU_overview_df,
+        vRAM_provisioned_df=vRAM_provisioned_df,
+        vMemory_overview_df=vMemory_overview_df,
+        vPartition_df=vPartition_df,
+        vDisk_df=vDisk_df,
+        vmList_df=vmList_df,
+        vSnapshot_df=vSnapshot_df,
+        sizing_state=sizing_export_state,
+    )
+
+    export_filename = f"Nutanix_Collector_Analyse_{uploaded_file.name.rsplit('.', 1)[0]}.docx"
+    st.download_button(
+        label="📄 Komplette Auswertung als Word (.docx) herunterladen",
+        data=docx_bytes,
+        file_name=export_filename,
+        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
