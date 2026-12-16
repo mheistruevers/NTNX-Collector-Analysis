@@ -210,7 +210,8 @@ if uploaded_file is not None and uploaded_file_valid is True and len(vCluster_se
         guest_os_expander = st.expander(label='VM Gastbetriebssystem Details')
         with guest_os_expander:
             guest_os_df = custom_functions.generate_guest_os_df(df_vmList_filtered)
-            st.dataframe(guest_os_df, hide_index=True, width="stretch")
+            table_height = min(len(guest_os_df) * 38 + 42, 2500)
+            st.dataframe(guest_os_df, hide_index=True, width="stretch", height=table_height)
             st.write('Ein Auslesen der Gastbetriebssysteme setzt u.A. vorraus dass die passenden Guest Tools in den VMs installiert sind und diese eingeschaltet sind/waren. Dies ist i.d.R. nicht überall der Fall daher zeigt die obige Tabelle nur die Gastbetriebssysteme von den VMs bei welchen solch ein Auslesen möglich war.')
 
         vCPU_expander = st.expander(label='vCPU Details')
